@@ -50,6 +50,10 @@ def check_entry() -> None:
         raise ValueError("entry must be one trimmed line")
     if ENTRY.count(".") != 1 or not ENTRY.endswith("."):
         raise ValueError("entry must be exactly one sentence")
+    if any(mark in ENTRY for mark in "!?"):
+        raise ValueError("entry must not hide a second sentence")
+    if len(ENTRY.encode("utf-8")) > MAX_ENTRY_CHARS:
+        raise ValueError("entry bytes exceed the bounty gate")
     digest = hashlib.sha256(ENTRY.encode("utf-8")).hexdigest()
     if digest != ENTRY_SHA256:
         raise ValueError("entry bytes drifted from the frozen judged line")
@@ -63,7 +67,7 @@ def main() -> None:
     half-written entry if the run is interrupted mid-write.
     """
     check_entry()
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", DEFAULT_OUTPUT_DIR)
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or DEFAULT_OUTPUT_DIR
     os.makedirs(out_dir, exist_ok=True)
     tmp_path = os.path.join(out_dir, ".entry.txt.tmp")
     final_path = os.path.join(out_dir, "entry.txt")
